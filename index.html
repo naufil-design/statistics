@@ -102,8 +102,9 @@ svg{width:100%;height:auto;display:block}
   </section>
 
   <section class="card" aria-label="Daftar data">
-    <div class="head"><h2>Data</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="exp" type="button">Ekspor JSON</button><button class="ghost" id="imp" type="button">Impor JSON</button><input id="importfile" type="file" accept=".json,application/json" hidden><button class="ghost" id="copy" type="button">Salin CSV</button><button class="ghost" id="clear" type="button">Hapus semua</button></span></div>
+    <div class="head"><h2>Data</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><select id="fmt" aria-label="Format ekspor" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px"><option value="json">JSON</option><option value="csv">CSV</option></select><button class="ghost" id="exp" type="button">Ekspor</button><button class="ghost" id="imp" type="button">Impor</button><input id="importfile" type="file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden><button class="ghost" id="copy" type="button">Salin CSV</button><button class="ghost" id="clear" type="button">Hapus semua</button></span></div>
     <p id="iostat" role="status" style="margin:0 0 10px;font-size:14px;color:var(--muted)"></p>
+    <div id="xpanel" hidden style="margin:0 0 12px"><textarea id="xtext" rows="7" aria-label="Teks data" style="width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px"></textarea><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ghost" id="xcopy" type="button">Salin teks</button><button class="ghost" id="ximp" type="button">Impor teks ini</button><button class="ghost" id="xclose" type="button">Tutup</button></div></div>
     <div class="scroll" id="list"></div>
   </section>
 </main>
@@ -151,6 +152,118 @@ svg{width:100%;height:auto;display:block}
     var y=function(v){return T+ph-(v-mn)/(mx-mn)*ph};
     var ax='',gr='';
     for(i=0;i<=4;i++){var tv=mn+(mx-mn)*i/4,ty=y(tv);ax+='<text class="tick" x="42" y="'+(ty+4)+'" text-anchor="end">'+fmt(tv)+'</text>';gr+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--line)"/>';}
+    var pts=data.map(function(d,k){return (P+k*st).toFixed(2)+','+y(d.value).toFixed(2)});
+    var y0=y(0), xe=(P+(n-1)*st).toFixed(2);
+    var area='<polygon points="'+P+','+y0+' '+pts.join(' ')+' '+xe+','+y0+'" fill="var(--bar-soft)"/>';
+    var line='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--bar)" stroke-width="1.5" stroke-linejoin="round"/>';
+    var dots=st>=8?data.map(function(d,k){return '<circle cx="'+(P+k*st)+'" cy="'+y(d.value)+'" r="3" fill="var(--bar)"/>'}).join(''):'';
+    var m=compute(vals).mean, my=y(m);
+    var mean='<line x1="0" x2="'+W+'" y1="'+my+'" y2="'+my+'" stroke="var(--ink)" stroke-dasharray="5 4"/>';
+    var every=Math.max(1,Math.ceil(36/st)), xl='';
+    for(i=0;i<n;i+=every) xl+='<text class="tick" x="'+(P+i*st)+'" y="'+(H-10)+'" text-anchor="middle">'+(i+1)+'</text>';
+    var hit='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
+    el.innerHTML='<div style="display:flex;position:relative"><svg style="width:46px;height:'+H+'px;flex:none" viewBox="0 0 46 '+H+'" aria-hidden="true">'+ax+'</svg><div class="scroll" style="flex:1;min-width:0"><svg style="width:'+W+'px;max-width:none;height:'+H+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik area nilai tiap data">'+gr+area+line+dots+mean+xl+'<line id="hl" y1="0" y2="'+H+'" stroke="var(--ink)" stroke-opacity=".35" style="opacity:0;transition:opacity .35s ease"/><circle id="hc" r="5" fill="var(--surface)" stroke="var(--bar)" stroke-width="2" style="opacity:0;transition:opacity .35s ease"/>'+hit+'</svg></div><div id="tip" role="status" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .35s ease;pointer-events:none;z-index:5;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.45;width:max-content;max-width:240px"></div></div><p class="sub" style="margin:8px 0 0;font-size:14px">Garis putus-putus: rata-rata '+fmt(m)+'. Geser ke kanan kalau datanya banyak. Arahkan kursor (atau sentuh) ke grafik untuk melihat detail tiap data.</p>';
+    var svg=el.querySelector('svg[role="img"]'), tip=$("tip"), hl=$("hl"), hc=$("hc"), wrap=tip.parentNode;
+    function show(e){
+      var r=svg.getBoundingClientRect(), k=Math.round((e.clientX-r.left-P)/st);
+      k=Math.max(0,Math.min(n-1,k));
+      var d=data[k], px=P+k*st, py=y(d.value);
+      hl.setAttribute("x1",px); hl.setAttribute("x2",px); hl.style.opacity=1;
+      hc.setAttribute("cx",px); hc.setAttribute("cy",py); hc.style.opacity=1;
+      tip.innerHTML='<b>'+esc(d.name)+'</b><br>Nilai: '+fmt(d.value)+'<br>Tanggal: '+fdate(d.date)+(d.note?'<br>Catatan: '+esc(d.note):'')+'<br>Data ke-'+(k+1)+' dari '+n;
+      tip.style.opacity="1";
+      var wr=wrap.getBoundingClientRect(), half=tip.offsetWidth/2;
+      var left=Math.max(half,Math.min(wr.width-half,r.left+px-wr.left));
+      var top=r.top+py-wr.top-12, flip=top<tip.offsetHeight+4;
+      if(flip) top=r.top+py-wr.top+14;
+      tip.style.transform=flip?"translate(-50%,0)":"translate(-50%,-100%)";
+      tip.style.left=left+"px"; tip.style.top=top+"px";
+    }
+    function hide(){ tip.style.opacity="0"; hl.style.opacity=0; hc.style.opacity=0; }
+    svg.addEventListener("pointermove",show);
+    svg.addEventListener("pointerdown",show);
+    svg.addEventListener("pointerleave",function(e){ if(e.pointerType==="mouse") hide(); });
+    svg.addEventListener("pointerup",function(e){ if(e.pointerType!=="mouse") setTimeout(hide,1800); });
+  }
+
+  function renderChartOld(){
+    var el=$("chart");
+    if(!data.length){ el.innerHTML='<p class="empty">Grafik muncul setelah ada data.</p>'; return; }
+    var W=700,H=260,L=44,R=12,T=14,B=30,vals=data.map(function(d){return d.value});
+    var mn=Math.min(0,Math.min.apply(null,vals)), mx=Math.max(0,Math.max.apply(null,vals)); if(mx===mn) mx=mn+1;
+    var pw=W-L-R, ph=H-T-B, bw=Math.min(40,pw/data.length*0.7), step=pw/data.length;
+    var y=function(v){return T+ph-(v-mn)/(mx-mn)*ph};
+    var out='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Diagram batang nilai tiap data">';
+    for(var i=0;i<=4;i++){ var tv=mn+(mx-mn)*i/4, ty=y(tv); out+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--line)"/><text class="tick" x="'+(L-6)+'" y="'+(ty+4)+'" text-anchor="end">'+fmt(tv)+'</text>'; }
+    data.forEach(function(d,i){
+      var x=L+step*i+(step-bw)/2, y0=y(0), y1=y(d.value);
+      out+='<rect x="'+x+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(y0-y1))+'" rx="2" fill="var(--bar)"><title>'+esc(d.name)+': '+fmt(d.value)+' ('+fdate(d.date)+')</title></rect>';
+      if(data.length<=14) out+='<text class="tick" x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+(i+1)+'</text>';
+    });
+    var m=compute(vals).mean;
+    out+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(m)+'" y2="'+y(m)+'" stroke="var(--ink)" stroke-dasharray="5 4"/><text class="tick" x="'+(W-R)+'" y="'+(y(m)-5)+'" text-anchor="end">rata-rata '+fmt(m)+'</text></svg>';
+    el.innerHTML=out;
+  }
+
+  function renderGroups(){
+    var el=$("groups");
+    if(!data.length){ el.innerHTML='<p class="empty">Belum ada data.</p>'; return; }
+    var g={},order=[];
+    data.forEach(function(d){ var k=d.name; if(!g[k]){g[k]=[];order.push(k);} g[k].push(d.value); });
+    el.innerHTML='<table><thead><tr><th>Nama</th><th class="n">n</th><th class="n">Rata-rata</th><th class="n">Min</th><th class="n">Maks</th></tr></thead><tbody>'+
+      order.map(function(k){var c=compute(g[k]);return '<tr><td>'+esc(k)+'</td><td class="n">'+c.n+'</td><td class="n">'+fmt(c.mean)+'</td><td class="n">'+fmt(c.min)+'</td><td class="n">'+fmt(c.max)+'</td></tr>'}).join("")+'</tbody></table>';
+  }
+
+  function renderList(){
+    var data=vis(), el=$("list");
+    if(!data.length){ el.innerHTML='<p class="empty">Belum ada data.</p>'; return; }
+    el.innerHTML='<table><thead><tr><th class="n">#</th><th>Nama</th><th class="n">Nilai</th><th>Tanggal</th><th>Catatan</th><th></th></tr></thead><tbody>'+
+      data.map(function(d,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(d.name)+'</td><td class="n">'+fmt(d.value)+'</td><td>'+fdate(d.date)+'</td><td style="white-space:normal;min-width:140px">'+esc(d.note||"")+'</td><td><button class="del" data-id="'+d.id+'" type="button" aria-label="Hapus data '+(i+1)+'">Hapus</button></td></tr>'}).join("")+'</tbody></table>';
+  }
+
+  var filter="", undo=null, tt;
+  function sortData(){ data=data.map(function(d,i){return [d,i]}).sort(function(a,b){return a[0].date<b[0].date?-1:a[0].date>b[0].date?1:a[1]-b[1]}).map(function(p){return p[0]}); }
+  function vis(){ return filter?data.filter(function(d){return d.name===filter}):data; }
+  function renderFilter(){
+    var names=[]; data.forEach(function(d){ if(names.indexOf(d.name)<0) names.push(d.name); });
+    if(filter&&names.indexOf(filter)<0) filter="";
+    $("filter").innerHTML='<option value="">Semua ('+data.length+')</option>'+names.map(function(k){return '<option value="'+esc(k)+'"'+(k===filter?' selected':'')+'>'+esc(k)+'</option>'}).join("");
+  }
+  function toast(msg){
+    var t=$("toast"); t.innerHTML=esc(msg)+' <button type="button" id="undo">Urungkan</button>';
+    t.style.opacity=1; t.style.pointerEvents="auto"; clearTimeout(tt);
+    tt=setTimeout(function(){ t.style.opacity=0; t.style.pointerEvents="none"; undo=null; },6000);
+  }
+  function render(){ renderFilter(); renderStats(); renderChart(); renderGroups(); renderList(); }
+
+  $("date").value=today();
+
+  $("form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var name=$("name").value.trim(), raw=$("value").value, val=parseFloat(raw), date=$("date").value||today();
+    if(!name){ $("err").textContent="Isi nama dulu."; $("name").focus(); return; }
+    if(raw===""||isNaN(val)){ $("err").textContent="Nilai harus berupa angka."; $("value").focus(); return; }
+    $("err").textContent="";
+    data.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,value:val,date:date,note:$("note").value.trim()}); sortData();
+    save(); render();
+    $("value").value=""; $("note").value=""; $("date").value=today(); $("value").focus();
+  });
+
+  $("list").addEventListener("click",function(e){
+    var id=e.target.getAttribute&&e.target.getAttribute("data-id"); if(!id) return;
+    var idx=data.findIndex(function(d){return d.id===id}); if(idx<0) return;
+    undo={item:data[idx],index:idx}; data.splice(idx,1); save(); render(); toast("Data dihapus.");
+  });
+
+  $("clear").addEventListener("click",function(){
+    if(!data.length) return;
+    if(this.getAttribute("data-armed")){ data=[]; save(); render(); this.textContent="Hapus semua"; this.removeAttribute("data-armed"); return; }
+    var b=this; b.setAttribute("data-armed","1"); b.textContent="Yakin? Tekan lagi";
+    setTimeout(function(){ b.textContent="Hapus semua"; b.removeAttribute("data-armed"); },3000);
+  });
+
+  $("step").addEventListener("input",function(){ $("stepv").textContent=this.value+" px"; renderChart(); });
+  $("filter").addEventLi4,ty=y(tv);ax+='<text class="tick" x="42" y="'+(ty+4)+'" text-anchor="end">'+fmt(tv)+'</text>';gr+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--line)"/>';}
     var pts=data.map(function(d,k){return (P+k*st).toFixed(2)+','+y(d.value).toFixed(2)});
     var y0=y(0), xe=(P+(n-1)*st).toFixed(2);
     var area='<polygon points="'+P+','+y0+' '+pts.join(' ')+' '+xe+','+y0+'" fill="var(--bar-soft)"/>';
