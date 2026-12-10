@@ -263,118 +263,6 @@ svg{width:100%;height:auto;display:block}
   });
 
   $("step").addEventListener("input",function(){ $("stepv").textContent=this.value+" px"; renderChart(); });
-  $("filter").addEventLi4,ty=y(tv);ax+='<text class="tick" x="42" y="'+(ty+4)+'" text-anchor="end">'+fmt(tv)+'</text>';gr+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--line)"/>';}
-    var pts=data.map(function(d,k){return (P+k*st).toFixed(2)+','+y(d.value).toFixed(2)});
-    var y0=y(0), xe=(P+(n-1)*st).toFixed(2);
-    var area='<polygon points="'+P+','+y0+' '+pts.join(' ')+' '+xe+','+y0+'" fill="var(--bar-soft)"/>';
-    var line='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--bar)" stroke-width="1.5" stroke-linejoin="round"/>';
-    var dots=st>=8?data.map(function(d,k){return '<circle cx="'+(P+k*st)+'" cy="'+y(d.value)+'" r="3" fill="var(--bar)"/>'}).join(''):'';
-    var m=compute(vals).mean, my=y(m);
-    var mean='<line x1="0" x2="'+W+'" y1="'+my+'" y2="'+my+'" stroke="var(--ink)" stroke-dasharray="5 4"/>';
-    var every=Math.max(1,Math.ceil(36/st)), xl='';
-    for(i=0;i<n;i+=every) xl+='<text class="tick" x="'+(P+i*st)+'" y="'+(H-10)+'" text-anchor="middle">'+(i+1)+'</text>';
-    var hit='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
-    el.innerHTML='<div style="display:flex;position:relative"><svg style="width:46px;height:'+H+'px;flex:none" viewBox="0 0 46 '+H+'" aria-hidden="true">'+ax+'</svg><div class="scroll" style="flex:1;min-width:0"><svg style="width:'+W+'px;max-width:none;height:'+H+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik area nilai tiap data">'+gr+area+line+dots+mean+xl+'<line id="hl" y1="0" y2="'+H+'" stroke="var(--ink)" stroke-opacity=".35" style="opacity:0;transition:opacity .35s ease"/><circle id="hc" r="5" fill="var(--surface)" stroke="var(--bar)" stroke-width="2" style="opacity:0;transition:opacity .35s ease"/>'+hit+'</svg></div><div id="tip" role="status" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .35s ease;pointer-events:none;z-index:5;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.45;width:max-content;max-width:240px"></div></div><p class="sub" style="margin:8px 0 0;font-size:14px">Garis putus-putus: rata-rata '+fmt(m)+'. Geser ke kanan kalau datanya banyak. Arahkan kursor (atau sentuh) ke grafik untuk melihat detail tiap data.</p>';
-    var svg=el.querySelector('svg[role="img"]'), tip=$("tip"), hl=$("hl"), hc=$("hc"), wrap=tip.parentNode;
-    function show(e){
-      var r=svg.getBoundingClientRect(), k=Math.round((e.clientX-r.left-P)/st);
-      k=Math.max(0,Math.min(n-1,k));
-      var d=data[k], px=P+k*st, py=y(d.value);
-      hl.setAttribute("x1",px); hl.setAttribute("x2",px); hl.style.opacity=1;
-      hc.setAttribute("cx",px); hc.setAttribute("cy",py); hc.style.opacity=1;
-      tip.innerHTML='<b>'+esc(d.name)+'</b><br>Nilai: '+fmt(d.value)+'<br>Tanggal: '+fdate(d.date)+(d.note?'<br>Catatan: '+esc(d.note):'')+'<br>Data ke-'+(k+1)+' dari '+n;
-      tip.style.opacity="1";
-      var wr=wrap.getBoundingClientRect(), half=tip.offsetWidth/2;
-      var left=Math.max(half,Math.min(wr.width-half,r.left+px-wr.left));
-      var top=r.top+py-wr.top-12, flip=top<tip.offsetHeight+4;
-      if(flip) top=r.top+py-wr.top+14;
-      tip.style.transform=flip?"translate(-50%,0)":"translate(-50%,-100%)";
-      tip.style.left=left+"px"; tip.style.top=top+"px";
-    }
-    function hide(){ tip.style.opacity="0"; hl.style.opacity=0; hc.style.opacity=0; }
-    svg.addEventListener("pointermove",show);
-    svg.addEventListener("pointerdown",show);
-    svg.addEventListener("pointerleave",function(e){ if(e.pointerType==="mouse") hide(); });
-    svg.addEventListener("pointerup",function(e){ if(e.pointerType!=="mouse") setTimeout(hide,1800); });
-  }
-
-  function renderChartOld(){
-    var el=$("chart");
-    if(!data.length){ el.innerHTML='<p class="empty">Grafik muncul setelah ada data.</p>'; return; }
-    var W=700,H=260,L=44,R=12,T=14,B=30,vals=data.map(function(d){return d.value});
-    var mn=Math.min(0,Math.min.apply(null,vals)), mx=Math.max(0,Math.max.apply(null,vals)); if(mx===mn) mx=mn+1;
-    var pw=W-L-R, ph=H-T-B, bw=Math.min(40,pw/data.length*0.7), step=pw/data.length;
-    var y=function(v){return T+ph-(v-mn)/(mx-mn)*ph};
-    var out='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Diagram batang nilai tiap data">';
-    for(var i=0;i<=4;i++){ var tv=mn+(mx-mn)*i/4, ty=y(tv); out+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--line)"/><text class="tick" x="'+(L-6)+'" y="'+(ty+4)+'" text-anchor="end">'+fmt(tv)+'</text>'; }
-    data.forEach(function(d,i){
-      var x=L+step*i+(step-bw)/2, y0=y(0), y1=y(d.value);
-      out+='<rect x="'+x+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(y0-y1))+'" rx="2" fill="var(--bar)"><title>'+esc(d.name)+': '+fmt(d.value)+' ('+fdate(d.date)+')</title></rect>';
-      if(data.length<=14) out+='<text class="tick" x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+(i+1)+'</text>';
-    });
-    var m=compute(vals).mean;
-    out+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(m)+'" y2="'+y(m)+'" stroke="var(--ink)" stroke-dasharray="5 4"/><text class="tick" x="'+(W-R)+'" y="'+(y(m)-5)+'" text-anchor="end">rata-rata '+fmt(m)+'</text></svg>';
-    el.innerHTML=out;
-  }
-
-  function renderGroups(){
-    var el=$("groups");
-    if(!data.length){ el.innerHTML='<p class="empty">Belum ada data.</p>'; return; }
-    var g={},order=[];
-    data.forEach(function(d){ var k=d.name; if(!g[k]){g[k]=[];order.push(k);} g[k].push(d.value); });
-    el.innerHTML='<table><thead><tr><th>Nama</th><th class="n">n</th><th class="n">Rata-rata</th><th class="n">Min</th><th class="n">Maks</th></tr></thead><tbody>'+
-      order.map(function(k){var c=compute(g[k]);return '<tr><td>'+esc(k)+'</td><td class="n">'+c.n+'</td><td class="n">'+fmt(c.mean)+'</td><td class="n">'+fmt(c.min)+'</td><td class="n">'+fmt(c.max)+'</td></tr>'}).join("")+'</tbody></table>';
-  }
-
-  function renderList(){
-    var data=vis(), el=$("list");
-    if(!data.length){ el.innerHTML='<p class="empty">Belum ada data.</p>'; return; }
-    el.innerHTML='<table><thead><tr><th class="n">#</th><th>Nama</th><th class="n">Nilai</th><th>Tanggal</th><th>Catatan</th><th></th></tr></thead><tbody>'+
-      data.map(function(d,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(d.name)+'</td><td class="n">'+fmt(d.value)+'</td><td>'+fdate(d.date)+'</td><td style="white-space:normal;min-width:140px">'+esc(d.note||"")+'</td><td><button class="del" data-id="'+d.id+'" type="button" aria-label="Hapus data '+(i+1)+'">Hapus</button></td></tr>'}).join("")+'</tbody></table>';
-  }
-
-  var filter="", undo=null, tt;
-  function sortData(){ data=data.map(function(d,i){return [d,i]}).sort(function(a,b){return a[0].date<b[0].date?-1:a[0].date>b[0].date?1:a[1]-b[1]}).map(function(p){return p[0]}); }
-  function vis(){ return filter?data.filter(function(d){return d.name===filter}):data; }
-  function renderFilter(){
-    var names=[]; data.forEach(function(d){ if(names.indexOf(d.name)<0) names.push(d.name); });
-    if(filter&&names.indexOf(filter)<0) filter="";
-    $("filter").innerHTML='<option value="">Semua ('+data.length+')</option>'+names.map(function(k){return '<option value="'+esc(k)+'"'+(k===filter?' selected':'')+'>'+esc(k)+'</option>'}).join("");
-  }
-  function toast(msg){
-    var t=$("toast"); t.innerHTML=esc(msg)+' <button type="button" id="undo">Urungkan</button>';
-    t.style.opacity=1; t.style.pointerEvents="auto"; clearTimeout(tt);
-    tt=setTimeout(function(){ t.style.opacity=0; t.style.pointerEvents="none"; undo=null; },6000);
-  }
-  function render(){ renderFilter(); renderStats(); renderChart(); renderGroups(); renderList(); }
-
-  $("date").value=today();
-
-  $("form").addEventListener("submit",function(e){
-    e.preventDefault();
-    var name=$("name").value.trim(), raw=$("value").value, val=parseFloat(raw), date=$("date").value||today();
-    if(!name){ $("err").textContent="Isi nama dulu."; $("name").focus(); return; }
-    if(raw===""||isNaN(val)){ $("err").textContent="Nilai harus berupa angka."; $("value").focus(); return; }
-    $("err").textContent="";
-    data.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,value:val,date:date,note:$("note").value.trim()}); sortData();
-    save(); render();
-    $("value").value=""; $("note").value=""; $("date").value=today(); $("value").focus();
-  });
-
-  $("list").addEventListener("click",function(e){
-    var id=e.target.getAttribute&&e.target.getAttribute("data-id"); if(!id) return;
-    var idx=data.findIndex(function(d){return d.id===id}); if(idx<0) return;
-    undo={item:data[idx],index:idx}; data.splice(idx,1); save(); render(); toast("Data dihapus.");
-  });
-
-  $("clear").addEventListener("click",function(){
-    if(!data.length) return;
-    if(this.getAttribute("data-armed")){ data=[]; save(); render(); this.textContent="Hapus semua"; this.removeAttribute("data-armed"); return; }
-    var b=this; b.setAttribute("data-armed","1"); b.textContent="Yakin? Tekan lagi";
-    setTimeout(function(){ b.textContent="Hapus semua"; b.removeAttribute("data-armed"); },3000);
-  });
-
-  $("step").addEventListener("input",function(){ $("stepv").textContent=this.value+" px"; renderChart(); });
   $("filter").addEventListener("change",function(){ filter=this.value; render(); });
   $("toast").addEventListener("click",function(e){
     if(e.target.id==="undo"&&undo){ data.splice(undo.index,0,undo.item); undo=null; save(); render(); this.style.opacity=0; this.style.pointerEvents="none"; }
@@ -391,41 +279,90 @@ svg{width:100%;height:auto;display:block}
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(csv).then(function(){ done("Tersalin"); },fallback); } else fallback();
   });
   function ioMsg(t){ $("iostat").textContent=t; }
+  function csvq(s){ return '"'+String(s).replace(/"/g,'""')+'"'; }
+  function buildExport(f){
+    if(f==="csv") return "\uFEFF"+["nama,nilai,tanggal,catatan"].concat(data.map(function(d){return [csvq(d.name),d.value,d.date,csvq(d.note||"")].join(",")})).join("\n");
+    return JSON.stringify({app:"buku-catatan-observasi",versi:1,diekspor:new Date().toISOString(),data:data.map(function(d){return {nama:d.name,nilai:d.value,tanggal:d.date,catatan:d.note||""}})},null,2);
+  }
+  function showPanel(text,msg){ $("xtext").value=text; $("xpanel").hidden=false; ioMsg(msg); }
+  function parseCSV(s){
+    s=s.replace(/^\uFEFF/,"");
+    var first=s.split(/\r?\n/)[0]||"", sep=(first.indexOf(";")>-1&&first.indexOf(",")<0)?";":",";
+    var rows=[],row=[],cell="",inq=false,i,ch;
+    for(i=0;i<s.length;i++){
+      ch=s[i];
+      if(inq){ if(ch==='"'){ if(s[i+1]==='"'){ cell+='"'; i++; } else inq=false; } else cell+=ch; }
+      else if(ch==='"') inq=true;
+      else if(ch===sep){ row.push(cell); cell=""; }
+      else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&s[i+1]==="\n") i++; row.push(cell); cell=""; rows.push(row); row=[]; }
+      else cell+=ch;
+    }
+    if(cell!==""||row.length){ row.push(cell); rows.push(row); }
+    rows=rows.filter(function(r){return r.some(function(c){return String(c).trim()!==""})});
+    if(!rows.length) return [];
+    var h=rows[0].map(function(x){return String(x).trim().toLowerCase()});
+    return rows.slice(1).map(function(r){ var o={}; h.forEach(function(k,j){ o[k]=r[j]===undefined?"":r[j]; }); return o; });
+  }
+  function normDate(t){
+    t=String(t==null?"":t).trim(); var m;
+    if(/^\d{4}-\d{2}-\d{2}/.test(t)) t=t.slice(0,10);
+    else if((m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) t=m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2);
+    else return "";
+    return isNaN(new Date(t+"T00:00:00"))?"":t;
+  }
+  function importText(text){
+    text=String(text||"").replace(/^\uFEFF/,"").trim();
+    var arr=null;
+    if(text.charAt(0)==="["||text.charAt(0)==="{"){ try{ var j=JSON.parse(text); arr=Array.isArray(j)?j:(j&&j.data); }catch(e){ arr=null; } }
+    else if(text) arr=parseCSV(text);
+    if(!Array.isArray(arr)){ ioMsg("Teks atau file tidak dikenali. Pakai JSON atau CSV hasil ekspor dari halaman ini."); return; }
+    if(!arr.length){ ioMsg("Tidak ada baris data yang ditemukan. Pastikan baris pertama berisi judul kolom: nama,nilai,tanggal,catatan."); return; }
+    var added=0,dup=0,bad=0,seen={};
+    var sig=function(n,v,t,c){return JSON.stringify([n,v,t,c])};
+    data.forEach(function(d){ seen[sig(d.name,d.value,d.date,d.note||"")]=1; });
+    arr.forEach(function(r){
+      r=r||{};
+      var rv=r.nilai!=null?r.nilai:r.value; if(typeof rv==="string") rv=rv.trim().replace(",",".");
+      var v=Number(rv);
+      var n=String(r.nama!=null?r.nama:(r.name!=null?r.name:"")).trim();
+      var t=normDate(r.tanggal!=null?r.tanggal:r.date);
+      var c=String(r.catatan!=null?r.catatan:(r.note!=null?r.note:"")).trim();
+      if(!n||rv==null||rv===""||!isFinite(v)||!t){ bad++; return; }
+      var s=sig(n,v,t,c); if(seen[s]){ dup++; return; } seen[s]=1;
+      data.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,value:v,date:t,note:c}); added++;
+    });
+    sortData(); save(); render();
+    if(added) $("xpanel").hidden=true;
+    ioMsg("Impor selesai: "+added+" data ditambahkan"+(dup?", "+dup+" duplikat dilewati":"")+(bad?", "+bad+" baris tidak valid dilewati":"")+".");
+  }
   $("exp").addEventListener("click",async function(){
     if(!data.length){ ioMsg("Belum ada data untuk diekspor."); return; }
-    var dl=null; try{ dl=(window.claude&&claude.use)?await claude.use("downloads"):null; }catch(e){}
-    if(!dl){ ioMsg("Ekspor file tidak tersedia di tampilan ini. Gunakan Salin CSV sebagai gantinya."); return; }
-    var payload={app:"buku-catatan-observasi",versi:1,diekspor:new Date().toISOString(),data:data.map(function(d){return {nama:d.name,nilai:d.value,tanggal:d.date,catatan:d.note||""}})};
-    try{ await dl.save({filename:"observasi-"+today()+".json",data:JSON.stringify(payload,null,2)}); ioMsg("File JSON siap disimpan."); }
-    catch(e){ ioMsg(e&&e.code==="declined"?"Ekspor dibatalkan.":"Ekspor gagal ("+((e&&e.code)||"error")+")."); }
+    var f=$("fmt").value, text=buildExport(f), name="observasi-"+today()+"."+f, dl=null;
+    try{ dl=(window.claude&&claude.use)?await claude.use("downloads"):null; }catch(e){}
+    if(dl){
+      try{ await dl.save({filename:name,data:text}); ioMsg("File "+name+" siap disimpan."); return; }
+      catch(e){ if(e&&e.code==="declined"){ ioMsg("Ekspor dibatalkan."); return; } }
+    }
+    showPanel(text,"Penyimpanan file tidak bisa dipakai di sini. Salin teks di bawah, lalu simpan sebagai "+name+".");
   });
+  $("xcopy").addEventListener("click",function(){
+    var t=$("xtext"); t.focus(); t.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value).then(function(){ ioMsg("Tersalin."); },function(){ ioMsg("Teks sudah terpilih. Salin manual dengan Ctrl+C, atau tahan lalu pilih Salin."); }); return; }
+    ioMsg(ok?"Tersalin.":"Teks sudah terpilih. Salin manual dengan Ctrl+C, atau tahan lalu pilih Salin.");
+  });
+  $("ximp").addEventListener("click",function(){ importText($("xtext").value); });
+  $("xclose").addEventListener("click",function(){ $("xpanel").hidden=true; });
   $("imp").addEventListener("click",function(){ $("importfile").click(); });
   $("importfile").addEventListener("change",function(){
     var inp=this, f=inp.files&&inp.files[0]; if(!f) return;
     var rd=new FileReader();
-    rd.onload=function(){
-      var arr; try{ var j=JSON.parse(rd.result); arr=Array.isArray(j)?j:(j&&j.data); }catch(e){ arr=null; }
-      if(!Array.isArray(arr)){ ioMsg("File tidak dikenali. Pakai file JSON hasil ekspor dari halaman ini."); return; }
-      var added=0,dup=0,bad=0,seen={};
-      var sig=function(n,v,t,c){return JSON.stringify([n,v,t,c])};
-      data.forEach(function(d){ seen[sig(d.name,d.value,d.date,d.note||"")]=1; });
-      arr.forEach(function(r){
-        r=r||{};
-        var rv=r.nilai!=null?r.nilai:r.value, v=Number(rv);
-        var n=String(r.nama!=null?r.nama:(r.name!=null?r.name:"")).trim();
-        var t=String(r.tanggal!=null?r.tanggal:(r.date!=null?r.date:""));
-        var c=String(r.catatan!=null?r.catatan:(r.note!=null?r.note:"")).trim();
-        if(!n||rv==null||rv===""||!isFinite(v)||!/^\d{4}-\d{2}-\d{2}$/.test(t)){ bad++; return; }
-        var s=sig(n,v,t,c); if(seen[s]){ dup++; return; } seen[s]=1;
-        data.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,value:v,date:t,note:c}); added++;
-      });
-      sortData(); save(); render();
-      ioMsg("Impor selesai: "+added+" data ditambahkan"+(dup?", "+dup+" duplikat dilewati":"")+(bad?", "+bad+" baris tidak valid dilewati":"")+".");
-    };
+    rd.onload=function(){ importText(rd.result); };
     rd.onerror=function(){ ioMsg("File tidak bisa dibaca."); };
     rd.readAsText(f); inp.value="";
   });
-  load(); sortData(); render();
+  
+load(); sortData(); render();
 })();
 </script>
 </body>
